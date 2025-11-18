@@ -1,80 +1,127 @@
+/*
 import java.util.Random;
+import java.util.Scanner;
 
-public class CorsaCavalli extends Thread {
-    private final String nome;
-    private final int lunghezza;
-    private final boolean azzoppato;
-    private final double velocita;
-    private int posizione = 0;
-    private static volatile boolean garaFinita = false;
-    private static String vincitore = "";
-    private static CorsaCavalli[] cavalli;
-
-    public CorsaCavalli(String nome, int lunghezza, boolean azzoppato, double velocita) {
-        this.nome = nome;
-        this.lunghezza = lunghezza;
-        this.azzoppato = azzoppato;
-        this.velocita = velocita;
-    }
-
-    @Override
-    public void run() {
+public class CorsaCavalli {
+    public static void main(String[] args) {
+        Scanner input = new Scanner(System.in);
         Random random = new Random();
 
-        while (!garaFinita && !Thread.currentThread().isInterrupted()) {
-            if (azzoppato) {
-                System.out.printf("%-10s: %-50s (azzoppato) %d m%n", nome, "", posizione);
-                break;
-            }
+        String[] nomiCavalli = {"Carmine", "Nunzio", "Renzo", "Fausto", "Ilvano"};
 
+        System.out.print("Inserisci la lunghezza del percorso (in metri): ");
+        int lunghezza = input.nextInt();
 
-            double variazione = velocita * (0.9 + random.nextDouble() * 0.2);
-            posizione += (int) variazione;
+        System.out.print("Imposta la velocità dei cavalli (in m/s): ");
+        double velocita = input.nextDouble();
 
-            if (posizione > lunghezza)
-                posizione = lunghezza;
+        int indiceAzzoppato = random.nextInt(nomiCavalli.length);
+        System.out.println("\n  Durante il riscaldamento, " + nomiCavalli[indiceAzzoppato] +
+                " si è azzoppato e non potrà completare la gara!\n");
 
-            int progress = posizione * 50 / lunghezza;
-            String barra = "=".repeat(Math.max(0, progress));
-            System.out.printf("%-10s: %-50s %d m%n", nome, barra, posizione);
-            System.out.println("_____________________________________________________");
+        System.out.println(" Inizia la gara!\n");
 
-            if (posizione >= lunghezza && !garaFinita) {
-                garaFinita = true;
-                vincitore = nome;
-                interrompiAltriCavalli();
-                break;
-            }
+        Cavallo[] cavalli = new Cavallo[nomiCavalli.length];
+        for (int i = 0; i < nomiCavalli.length; i++) {
+            boolean azzoppato = (i == indiceAzzoppato);
+            cavalli[i] = new Cavallo(nomiCavalli[i], lunghezza, azzoppato, velocita);
+        }
 
+        Cavallo.setCavalli(cavalli);
+
+        for (Cavallo c : cavalli) {
+            c.start();
+        }
+
+        while (!Cavallo.isGaraFinita()) {
             try {
-                Thread.sleep(1000);
+                Thread.sleep(200);
             } catch (InterruptedException e) {
-                System.out.printf("%-10s si ferma (interrotto).%n", nome);
-                break;
+                e.printStackTrace();
             }
         }
-    }
 
-    private void interrompiAltriCavalli() {
-        if (cavalli != null) {
-            for (CorsaCavalli c : cavalli) {
-                if (c != this && c.isAlive()) {
-                    c.interrupt();
-                }
-            }
-        }
-    }
+        System.out.println("\n La gara è finita!");
+        System.out.println("Il vincitore è:  " + Cavallo.getVincitore());
 
-    public static boolean isGaraFinita() {
-        return garaFinita;
-    }
-
-    public static String getVincitore() {
-        return vincitore;
-    }
-
-    public static void setCavalli(CorsaCavalli[] cavalliArray) {
-        cavalli = cavalliArray;
+        input.close();
     }
 }
+*/
+import javax.swing.JFileChooser;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.File;
+import java.util.Random;
+import java.util.Scanner;
 
+public class CorsaCavalli {
+    public static void main(String[] args) {
+
+        // ---- FILECHOOSER PER SCEGLIERE IL FILE DOVE SCRIVERE ----
+        JFileChooser chooser = new JFileChooser();
+        int result = chooser.showSaveDialog(null);
+
+        if (result != JFileChooser.APPROVE_OPTION) {
+            System.out.println("Nessun file selezionato. Programma chiuso.");
+            return;
+        }
+
+        File fileOutput = chooser.getSelectedFile();
+        String path = fileOutput.getAbsolutePath();
+
+        System.out.println("File selezionato: " + path);
+        // -----------------------------------------------------------
+
+
+        Scanner input = new Scanner(System.in);
+        Random random = new Random();
+
+        String[] nomiCavalli = {"Carmine", "Nunzio", "Renzo", "Fausto", "Ilvano"};
+
+        System.out.print("Inserisci la lunghezza del percorso (in metri): ");
+        int lunghezza = input.nextInt();
+
+        System.out.print("Imposta la velocità dei cavalli (in m/s): ");
+        double velocita = input.nextDouble();
+
+        int indiceAzzoppato = random.nextInt(nomiCavalli.length);
+        System.out.println("\nDurante il riscaldamento, " + nomiCavalli[indiceAzzoppato] +
+                " si è azzoppato e non potrà completare la gara!\n");
+
+        Cavallo[] cavalli = new Cavallo[nomiCavalli.length];
+        for (int i = 0; i < nomiCavalli.length; i++) {
+            boolean azzoppato = (i == indiceAzzoppato);
+            cavalli[i] = new Cavallo(nomiCavalli[i], lunghezza, azzoppato, velocita);
+        }
+
+        Cavallo.setCavalli(cavalli);
+
+        for (Cavallo c : cavalli) {
+            c.start();
+        }
+
+        while (!Cavallo.isGaraFinita()) {
+            try {
+                Thread.sleep(200);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        }
+
+        String vincitore = Cavallo.getVincitore();
+        System.out.println("\nLa gara è finita! Vincitore: " + vincitore);
+
+        // ---- SCRITTURA NEL FILE SELEZIONATO ----
+        try (FileWriter writer = new FileWriter(path)) {
+            writer.write("Vincitore della gara: " + vincitore);
+            System.out.println("Risultato salvato nel file!");
+        } catch (IOException e) {
+            System.out.println("Errore durante la scrittura del file:");
+            e.printStackTrace();
+        }
+        // ----------------------------------------
+
+        input.close();
+    }
+}
